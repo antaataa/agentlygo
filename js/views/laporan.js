@@ -32,9 +32,12 @@ export function render(root, ctx) {
   const piutang = logic.totalOutstanding(state.sales);
   const warungBelum = logic.customersWithDebt(state.sales);
   const debtors = logic.debtorList(state.sales, state.customers);
-  const periodBreakdown = logic.salesByMethod(periodSales);
+  const periodMoney = logic.moneyByMethod({
+    sales: periodSales,
+    payments: logic.recordsInRange(state.payments, range.start, range.end),
+    purchases: logic.recordsInRange(state.purchases, range.start, range.end),
+  });
   const periodTitle = PERIOD_TITLES[prevActivePeriod];
-  const periodNote = { today: 'hari ini', week: 'minggu ini', month: 'bulan ini', all: 'sejak awal' }[prevActivePeriod] || 'pada periode ini';
 
   const series = logic.dailySeries(state.sales, now, 7);
   const maxVal = niceMax(Math.max(...series.map((d) => d.total), 0));
@@ -163,9 +166,9 @@ export function render(root, ctx) {
   }
 
   root.querySelector('#lap-card-penjualan').addEventListener('click', () => {
-    openPenjualanSheet(periodBreakdown, summary, {
+    openPenjualanSheet(periodMoney, summary, {
       subtitle: prevActivePeriod === 'today' ? formatDate(now) : periodTitle,
-      note: `Hanya penjualan Lunas ${periodNote}. Penjualan Bon belum dihitung sampai dibayar.`,
+      note: 'Total uang = penjualan Lunas + bayar bon − restok.',
     });
   });
   root.querySelector('#lap-card-piutang').addEventListener('click', () => {

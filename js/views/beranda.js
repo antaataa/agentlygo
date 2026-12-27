@@ -12,7 +12,11 @@ export function render(root, ctx) {
   const piutang = logic.totalOutstanding(state.sales);
   const bonAktif = logic.activeBonCount(state.sales);
   const warungBelum = logic.customersWithDebt(state.sales);
-  const todayBreakdown = logic.salesByMethod(todaySales);
+  const todayMoney = logic.moneyByMethod({
+    sales: todaySales,
+    payments: logic.recordsInRange(state.payments, range.start, range.end),
+    purchases: logic.recordsInRange(state.purchases, range.start, range.end),
+  });
   const debtors = logic.debtorList(state.sales, state.customers);
   const lowStock = state.products
     .filter((p) => logic.stockStatus(p) !== 'aman')
@@ -109,9 +113,9 @@ export function render(root, ctx) {
   </div>`;
 
   root.querySelector('#card-penjualan').addEventListener('click', () => {
-    openPenjualanSheet(todayBreakdown, summary, {
+    openPenjualanSheet(todayMoney, summary, {
       subtitle: formatDate(now),
-      note: 'Hanya penjualan Lunas hari ini. Penjualan Bon belum dihitung sampai dibayar.',
+      note: 'Total uang = penjualan Lunas + bayar bon − restok.',
     });
   });
   root.querySelector('#card-piutang').addEventListener('click', () => {

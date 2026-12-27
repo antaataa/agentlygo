@@ -14,7 +14,7 @@ export function openPenjualanSheet(methods, summary, { subtitle, note }) {
         <span class="pay-total-card__icon pay-total-card__icon--cash">${icon('payments')}</span>
         <span class="pay-total-card__text">
           <span class="pay-total-card__label">Total Uang Cash</span>
-          <strong class="pay-total-card__value">${formatRp(methods.cash.total)}</strong>
+          <strong class="pay-total-card__value${methods.cash.total < 0 ? ' pay-total-card__value--negative' : ''}">${formatRp(methods.cash.total)}</strong>
           <span class="pay-total-card__sub">${methods.cash.count} transaksi</span>
         </span>
       </div>
@@ -22,7 +22,7 @@ export function openPenjualanSheet(methods, summary, { subtitle, note }) {
         <span class="pay-total-card__icon pay-total-card__icon--transfer">${icon('account_balance')}</span>
         <span class="pay-total-card__text">
           <span class="pay-total-card__label">Total Uang Transfer</span>
-          <strong class="pay-total-card__value">${formatRp(methods.transfer.total)}</strong>
+          <strong class="pay-total-card__value${methods.transfer.total < 0 ? ' pay-total-card__value--negative' : ''}">${formatRp(methods.transfer.total)}</strong>
           <span class="pay-total-card__sub">${methods.transfer.count} transaksi</span>
         </span>
       </div>

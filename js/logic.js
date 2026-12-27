@@ -149,13 +149,18 @@ export function periodRange(period, now = new Date()) {
   return { start: startOfDay(base), end: endOfDay(base) };
 }
 
-export function salesInRange(sales, start, end) {
+export function recordsInRange(records, start, end) {
   const s = start instanceof Date ? start.getTime() : new Date(start).getTime();
   const e = end instanceof Date ? end.getTime() : new Date(end).getTime();
-  return (sales || []).filter((sale) => {
-    const t = new Date(sale.tanggal || sale.createdAt).getTime();
+  return (records || []).filter((record) => {
+    if (!record) return false;
+    const t = new Date(record.tanggal || record.createdAt).getTime();
     return !Number.isNaN(t) && t >= s && t <= e;
   });
+}
+
+export function salesInRange(sales, start, end) {
+  return recordsInRange(sales, start, end);
 }
 
 export function summarizeSales(sales) {
@@ -214,6 +219,31 @@ export function salesByMethod(sales) {
     const key = normalizePayMethod(sale.metode);
     result[key].total += Math.round(Number(sale.total) || 0);
     result[key].count += 1;
+  }
+  return result;
+}
+
+export function moneyByMethod({ sales = [], payments = [], purchases = [] } = {}) {
+  const result = {
+    cash: { total: 0, count: 0 },
+    transfer: { total: 0, count: 0 },
+  };
+  for (const sale of sales || []) {
+    if (!sale || sale.voided || sale.status !== 'lunas') continue;
+    const key = normalizePayMethod(sale.metode);
+    result[key].total += Math.round(Number(sale.total) || 0);
+    result[key].count += 1;
+  }
+  for (const payment of payments || []) {
+    if (!payment) continue;
+    const key = normalizePayMethod(payment.metode);
+    result[key].total += Math.round(Number(payment.jumlah) || 0);
+    result[key].count += 1;
+  }
+  for (const purchase of purchases || []) {
+    if (!purchase) continue;
+    const key = normalizePayMethod(purchase.metode);
+    result[key].total -= Math.round(Number(purchase.total) || 0);
   }
   return result;
 }
