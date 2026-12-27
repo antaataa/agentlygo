@@ -204,6 +204,41 @@ export function dailySeries(sales, now = new Date(), days = 7) {
   return result;
 }
 
+export function salesByMethod(sales) {
+  const result = {
+    cash: { total: 0, count: 0 },
+    transfer: { total: 0, count: 0 },
+  };
+  for (const sale of sales || []) {
+    if (!sale || sale.voided || sale.status !== 'lunas') continue;
+    const key = normalizePayMethod(sale.metode);
+    result[key].total += Math.round(Number(sale.total) || 0);
+    result[key].count += 1;
+  }
+  return result;
+}
+
+export function debtorList(sales, customers = []) {
+  const map = new Map();
+  for (const sale of sales || []) {
+    if (!sale || sale.voided || sale.status !== 'bon') continue;
+    const sisa = Math.round(Number(sale.sisaTagihan) || 0);
+    if (sisa <= 0) continue;
+    const key = sale.customerId || '';
+    const entry = map.get(key) || { customerId: key, total: 0, bonCount: 0 };
+    entry.total += sisa;
+    entry.bonCount += 1;
+    map.set(key, entry);
+  }
+  const byId = new Map((customers || []).map((c) => [c.id, c]));
+  return [...map.values()]
+    .map((entry) => {
+      const customer = byId.get(entry.customerId);
+      return { ...entry, nama: customer ? customer.namaWarung : 'Pelanggan' };
+    })
+    .sort((a, b) => b.total - a.total || a.nama.localeCompare(b.nama, 'id'));
+}
+
 export function saleDisplayStatus(sale) {
   if (!sale) return 'void';
   if (sale.voided) return 'void';

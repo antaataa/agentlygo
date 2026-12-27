@@ -1,9 +1,73 @@
 import { state } from '../store.js';
 import * as logic from '../logic.js';
-import { formatRp, formatTime, formatBackupRelative, greeting, itemSummary, escapeHtml } from '../utils.js';
-import { icon, topbarMain, bottomNav, badge } from '../ui.js';
+import { formatRp, formatDate, formatTime, formatBackupRelative, greeting, itemSummary, escapeHtml } from '../utils.js';
+import { icon, topbarMain, bottomNav, badge, openSheet } from '../ui.js';
 
-export function render(root) {
+function openPenjualanSheet(methods, summary, now) {
+  openSheet(`<div class="sheet__head">
+      <div>
+        <h2 class="sheet__title">Rincian Penjualan</h2>
+        <p class="sheet__sub">${formatDate(now)} • ${summary.jumlah} transaksi</p>
+      </div>
+      <button type="button" class="icon-btn icon-btn--subtle" data-close aria-label="Tutup">${icon('close')}</button>
+    </div>
+    <div class="pay-total-list">
+      <div class="pay-total-card">
+        <span class="pay-total-card__icon pay-total-card__icon--cash">${icon('payments')}</span>
+        <span class="pay-total-card__text">
+          <span class="pay-total-card__label">Total Uang Cash</span>
+          <strong class="pay-total-card__value">${formatRp(methods.cash.total)}</strong>
+          <span class="pay-total-card__sub">${methods.cash.count} transaksi</span>
+        </span>
+      </div>
+      <div class="pay-total-card">
+        <span class="pay-total-card__icon pay-total-card__icon--transfer">${icon('account_balance')}</span>
+        <span class="pay-total-card__text">
+          <span class="pay-total-card__label">Total Uang Transfer</span>
+          <strong class="pay-total-card__value">${formatRp(methods.transfer.total)}</strong>
+          <span class="pay-total-card__sub">${methods.transfer.count} transaksi</span>
+        </span>
+      </div>
+    </div>
+    <p class="sheet-note">${icon('info')}<span>Hanya penjualan Lunas hari ini. Penjualan Bon belum dihitung sampai dibayar.</span></p>`);
+}
+
+function openBonSheet(debtors, ctx) {
+  const total = debtors.reduce((sum, d) => sum + d.total, 0);
+  const rows = debtors.length
+    ? `<div class="sheet__list">${debtors
+        .map(
+          (d) => `<button type="button" class="sheet-option bon-row" data-bon-customer="${escapeHtml(d.customerId)}">
+            <span class="sheet-option__text">
+              <span class="sheet-option__title">${escapeHtml(d.nama)}</span>
+              <span class="sheet-option__sub">${d.bonCount} bon belum lunas</span>
+            </span>
+            <span class="bon-row__right">
+              <strong class="bon-row__amount">${formatRp(d.total)}</strong>
+              ${icon('chevron_right')}
+            </span>
+          </button>`
+        )
+        .join('')}</div>`
+    : `<div class="sheet-empty">Semua bon sudah lunas. Tidak ada pelanggan yang ngebon.</div>`;
+  const sheet = openSheet(`<div class="sheet__head">
+      <div>
+        <h2 class="sheet__title">Bon Belum Lunas</h2>
+        <p class="sheet__sub">${debtors.length} warung • total ${formatRp(total)}</p>
+      </div>
+      <button type="button" class="icon-btn icon-btn--subtle" data-close aria-label="Tutup">${icon('close')}</button>
+    </div>
+    ${rows}`);
+  sheet.dialog.querySelectorAll('[data-bon-customer]').forEach((row) => {
+    row.addEventListener('click', () => {
+      const id = row.dataset.bonCustomer;
+      sheet.close();
+      ctx.navigate(`#/pelanggan/${encodeURIComponent(id)}`);
+    });
+  });
+}
+
+export function render(root, ctx) {
   const now = new Date();
   const range = logic.periodRange('today', now);
   const todaySales = logic.salesInRange(state.sales, range.start, range.end).filter((s) => !s.voided);
@@ -11,6 +75,8 @@ export function render(root) {
   const piutang = logic.totalOutstanding(state.sales);
   const bonAktif = logic.activeBonCount(state.sales);
   const warungBelum = logic.customersWithDebt(state.sales);
+  const todayBreakdown = logic.salesByMethod(todaySales);
+  const debtors = logic.debtorList(state.sales, state.customers);
   const lowStock = state.products
     .filter((p) => logic.stockStatus(p) !== 'aman')
     .sort((a, b) => {
@@ -65,24 +131,24 @@ export function render(root) {
     ${topbarMain(greeting(now))}
     <main class="page">
       <section class="summary-grid" aria-label="Ringkasan hari ini">
-        <article class="card stat-card">
-          <div class="stat-card__head"><span class="stat-card__label">Penjualan</span>${icon('payments', 'stat-card__icon stat-card__icon--primary')}</div>
-          <div class="stat-card__value">${formatRp(summary.omzet)}</div>
-          <div class="stat-card__sub">${summary.jumlah} transaksi hari ini</div>
-        </article>
+        <button type="button" class="card stat-card stat-card--tap" id="card-penjualan" aria-haspopup="dialog" aria-label="Lihat rincian penjualan Cash dan Transfer hari ini">
+          <span class="stat-card__head"><span class="stat-card__label">Penjualan</span>${icon('payments', 'stat-card__icon stat-card__icon--primary')}</span>
+          <span class="stat-card__value">${formatRp(summary.omzet)}</span>
+          <span class="stat-card__sub">${summary.jumlah} transaksi hari ini</span>
+        </button>
         <article class="card stat-card">
           <div class="stat-card__head"><span class="stat-card__label">Laba</span>${icon('trending_up', 'stat-card__icon stat-card__icon--success')}</div>
           <div class="stat-card__value stat-card__value--primary">${formatRp(summary.laba)}</div>
           <div class="stat-card__sub">Untung hari ini</div>
         </article>
-        <article class="card piutang-card">
-          <div class="piutang-card__info">
+        <button type="button" class="card piutang-card piutang-card--tap" id="card-piutang" aria-haspopup="dialog" aria-label="Lihat daftar pelanggan yang punya bon belum lunas">
+          <span class="piutang-card__info">
             <span class="stat-card__label">Total Piutang (Bon)</span>
-            <div class="piutang-card__value">${formatRp(piutang)}</div>
-            <div class="stat-card__sub">${warungBelum} warung belum melunasi</div>
-          </div>
+            <span class="piutang-card__value">${formatRp(piutang)}</span>
+            <span class="stat-card__sub">${warungBelum} warung belum melunasi</span>
+          </span>
           ${bonAktif > 0 ? `<span class="chip-count">${bonAktif} BON</span>` : `<span class="chip-count chip-count--ok">LUNAS</span>`}
-        </article>
+        </button>
       </section>
 
       <section class="quick-actions">
@@ -104,4 +170,11 @@ export function render(root) {
     </main>
     ${bottomNav('beranda')}
   </div>`;
+
+  root.querySelector('#card-penjualan').addEventListener('click', () => {
+    openPenjualanSheet(todayBreakdown, summary, now);
+  });
+  root.querySelector('#card-piutang').addEventListener('click', () => {
+    openBonSheet(debtors, ctx);
+  });
 }
