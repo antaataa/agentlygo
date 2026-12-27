@@ -2955,7 +2955,7 @@ dialog {
   }
 }
 
-/* ============ Beranda interaksi & sheet rincian ============ */
+/* ============ Kartu interaktif & sheet rincian ============ */
 .stat-card--tap,
 .piutang-card--tap {
   width: 100%;
@@ -2971,6 +2971,11 @@ dialog {
 .piutang-card--tap:active {
   transform: scale(0.985);
   background: #fbfdff;
+}
+
+.stat-card--debt.stat-card--tap:active {
+  background: var(--secondary-container);
+  filter: brightness(0.97);
 }
 
 .stat-card--tap:focus-visible,

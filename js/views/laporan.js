@@ -1,7 +1,8 @@
 import { state, getCustomer } from '../store.js';
 import * as logic from '../logic.js';
-import { escapeHtml, formatRp, formatDateTime, shortRp, axisRp, niceMax } from '../utils.js';
+import { escapeHtml, formatDate, formatRp, formatDateTime, shortRp, axisRp, niceMax } from '../utils.js';
 import { icon, topbarMain, bottomNav, badge } from '../ui.js';
+import { openPenjualanSheet, openBonSheet } from '../sheets.js';
 
 let activePeriod = 'today';
 
@@ -29,6 +30,11 @@ export function render(root, ctx) {
   const periodSales = logic.salesInRange(state.sales, range.start, range.end);
   const summary = logic.summarizeSales(periodSales);
   const piutang = logic.totalOutstanding(state.sales);
+  const warungBelum = logic.customersWithDebt(state.sales);
+  const debtors = logic.debtorList(state.sales, state.customers);
+  const periodBreakdown = logic.salesByMethod(periodSales);
+  const periodTitle = PERIOD_TITLES[prevActivePeriod];
+  const periodNote = { today: 'hari ini', week: 'minggu ini', month: 'bulan ini', all: 'sejak awal' }[prevActivePeriod] || 'pada periode ini';
 
   const series = logic.dailySeries(state.sales, now, 7);
   const maxVal = niceMax(Math.max(...series.map((d) => d.total), 0));
@@ -96,12 +102,12 @@ export function render(root, ctx) {
       </div>
       ${prevActivePeriod === 'all' ? `<p class="period-note">${icon('history')}<span>Menampilkan semua transaksi sejak awal</span><button type="button" class="link-btn" id="period-back">Kembali ke Hari Ini</button></p>` : ''}
 
-      <section class="summary-grid" aria-label="Ringkasan ${PERIOD_TITLES[prevActivePeriod]}">
-        <article class="card stat-card">
-          <div class="stat-card__head"><span class="stat-card__label">Penjualan</span>${icon('payments', 'stat-card__icon stat-card__icon--primary')}</div>
-          <div class="stat-card__value">${formatRp(summary.omzet)}</div>
-          <div class="stat-card__sub">${PERIOD_TITLES[prevActivePeriod]}</div>
-        </article>
+      <section class="summary-grid" aria-label="Ringkasan ${periodTitle}">
+        <button type="button" class="card stat-card stat-card--tap" id="lap-card-penjualan" aria-haspopup="dialog" aria-label="Lihat rincian penjualan Cash dan Transfer ${periodTitle}">
+          <span class="stat-card__head"><span class="stat-card__label">Penjualan</span>${icon('payments', 'stat-card__icon stat-card__icon--primary')}</span>
+          <span class="stat-card__value">${formatRp(summary.omzet)}</span>
+          <span class="stat-card__sub">${periodTitle}</span>
+        </button>
         <article class="card stat-card">
           <div class="stat-card__head"><span class="stat-card__label">Laba</span>${icon('trending_up', 'stat-card__icon stat-card__icon--success')}</div>
           <div class="stat-card__value stat-card__value--primary">${formatRp(summary.laba)}</div>
@@ -112,11 +118,11 @@ export function render(root, ctx) {
           <div class="stat-card__value">${summary.jumlah}</div>
           <div class="stat-card__sub">nota aktif${periodSales.length !== summary.jumlah ? ` • ${periodSales.length - summary.jumlah} void` : ''}</div>
         </article>
-        <article class="card stat-card stat-card--debt">
-          <div class="stat-card__head"><span class="stat-card__label">Total Piutang</span>${icon('schedule', 'stat-card__icon stat-card__icon--orange')}</div>
-          <div class="stat-card__value stat-card__value--orange">${formatRp(piutang)}</div>
-          <div class="stat-card__sub">Semua bon belum lunas</div>
-        </article>
+        <button type="button" class="card stat-card stat-card--debt stat-card--tap" id="lap-card-piutang" aria-haspopup="dialog" aria-label="Lihat daftar pelanggan yang punya bon belum lunas">
+          <span class="stat-card__head"><span class="stat-card__label">Total Piutang</span>${icon('schedule', 'stat-card__icon stat-card__icon--orange')}</span>
+          <span class="stat-card__value stat-card__value--orange">${formatRp(piutang)}</span>
+          <span class="stat-card__sub">${warungBelum} warung belum melunasi</span>
+        </button>
       </section>
 
       <section class="card chart-card">
@@ -155,4 +161,14 @@ export function render(root, ctx) {
       ctx.navigate('#/laporan');
     });
   }
+
+  root.querySelector('#lap-card-penjualan').addEventListener('click', () => {
+    openPenjualanSheet(periodBreakdown, summary, {
+      subtitle: prevActivePeriod === 'today' ? formatDate(now) : periodTitle,
+      note: `Hanya penjualan Lunas ${periodNote}. Penjualan Bon belum dihitung sampai dibayar.`,
+    });
+  });
+  root.querySelector('#lap-card-piutang').addEventListener('click', () => {
+    openBonSheet(debtors, ctx);
+  });
 }
