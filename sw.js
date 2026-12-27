@@ -1,4 +1,4 @@
-const CACHE_NAME = 'agentlygo-v1';
+const CACHE_NAME = 'agentlygo-v2';
 
 const PRECACHE = [
   './',

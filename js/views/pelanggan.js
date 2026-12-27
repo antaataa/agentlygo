@@ -17,7 +17,7 @@ export function render(root) {
           <p class="list-head__meta" id="cust-meta">Daftar toko & catatan piutang • ${sorted.length} pelanggan</p>
         </div>
       </div>
-      <div class="search-box">${icon('search')}<input id="cust-search" class="search-input" type="search" value="${escapeHtml(q)}" placeholder="Cari nama warung atau nomor HP..." autocomplete="off" aria-label="Cari pelanggan"></div>
+      <div class="search-box">${icon('search')}<input id="cust-search" class="search-input" type="search" value="${escapeHtml(q)}" placeholder="Cari nama warung atau alamat..." autocomplete="off" aria-label="Cari pelanggan"></div>
       <div id="cust-list" class="stack"></div>
     </main>
     <a class="fab" href="#/pelanggan/baru" aria-label="Tambah Pelanggan">${icon('person_add')}<span>Tambah</span></a>
@@ -35,6 +35,7 @@ export function render(root) {
       if (!term) return true;
       if (String(c.namaWarung).toLowerCase().includes(term)) return true;
       if (String(c.namaPemilik || '').toLowerCase().includes(term)) return true;
+      if (String(c.alamat || '').toLowerCase().includes(term)) return true;
       if (termDigits && String(c.noWa || '').replace(/\D/g, '').includes(termDigits)) return true;
       return false;
     });
@@ -65,7 +66,7 @@ export function render(root) {
           <span class="cust-card__avatar">${icon('storefront')}</span>
           <span class="cust-card__main">
             <span class="cust-card__name">${escapeHtml(c.namaWarung)}</span>
-            <span class="cust-card__meta">${escapeHtml(c.noWa || 'Belum ada nomor HP')}</span>
+            <span class="cust-card__meta">${escapeHtml(c.alamat || 'Belum ada alamat')}</span>
           </span>
           <span class="cust-card__side">${side}</span>
         </a>`;
