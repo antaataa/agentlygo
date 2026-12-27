@@ -7,13 +7,12 @@ import {
   clearAllData,
 } from '../store.js';
 import { validateBackup } from '../logic.js';
-import { escapeHtml, backupFilename, downloadBlob, formatBackupFull, parseDigits, digitsToInt } from '../utils.js';
+import { escapeHtml, backupFilename, downloadBlob, formatBackupFull } from '../utils.js';
 import { icon, topbarSub, confirmDialog, toast } from '../ui.js';
 
 export function render(root, ctx) {
   const lastBackup = state.settings.lastBackupAt;
   const lastBackupText = lastBackup ? `Terakhir backup: ${formatBackupFull(lastBackup)}` : 'Belum pernah backup';
-  const saldoAwal = Math.max(0, Math.round(Number(state.settings.saldoAwalKas) || 0));
 
   root.innerHTML = `<div class="screen screen--sub">
     ${topbarSub({ title: 'Pengaturan', back: '#/beranda' })}
@@ -24,18 +23,6 @@ export function render(root, ctx) {
           <label class="field__label" for="set-nama">Nama Usaha</label>
           <input id="set-nama" class="input" type="text" value="${escapeHtml(state.settings.namaUsaha || '')}" placeholder="Contoh: Grosir Ibu Sari" autocomplete="off">
           <p class="field__help">Opsional. Jika diisi, nama usaha tampil di struk dan bagikan WhatsApp.</p>
-        </div>
-      </section>
-
-      <section class="card form-card">
-        <h2 class="section-title">Kas</h2>
-        <div class="field">
-          <label class="field__label" for="set-saldo-awal">Uang Awal Usaha (Rp)</label>
-          <div class="input-wrap">
-            <span class="input-prefix">Rp</span>
-            <input id="set-saldo-awal" class="input" type="text" inputmode="numeric" value="${saldoAwal}" placeholder="0" autocomplete="off">
-          </div>
-          <p class="field__help">Uang tunai dan saldo rekening/e-wallet yang ada saat mulai mencatat di AgentlyGo. Dipakai untuk menghitung Saldo Kas di Arus Kas. Isi 0 jika tidak perlu.</p>
         </div>
       </section>
 
@@ -69,21 +56,6 @@ export function render(root, ctx) {
       toast('Nama usaha disimpan.');
     } catch (err) {
       toast(err.message || 'Gagal menyimpan nama usaha.');
-    }
-  });
-
-  const saldoEl = root.querySelector('#set-saldo-awal');
-  saldoEl.addEventListener('input', () => {
-    saldoEl.value = parseDigits(saldoEl.value);
-  });
-  saldoEl.addEventListener('change', async () => {
-    const val = digitsToInt(saldoEl.value);
-    saldoEl.value = String(val);
-    try {
-      await setSetting('saldoAwalKas', val);
-      toast('Uang awal usaha disimpan.');
-    } catch (err) {
-      toast(err.message || 'Gagal menyimpan uang awal usaha.');
     }
   });
 

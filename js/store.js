@@ -9,7 +9,7 @@ import {
   PAY_METHODS,
 } from './logic.js';
 
-const DEFAULT_SETTINGS = { namaUsaha: '', lastBackupAt: '', saldoAwalKas: 0, schemaVersion: 1 };
+const DEFAULT_SETTINGS = { namaUsaha: '', lastBackupAt: '', schemaVersion: 1 };
 
 function resolvePayMethod(metode) {
   if (metode === undefined || metode === null || metode === '') return 'cash';

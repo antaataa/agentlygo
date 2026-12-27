@@ -16,11 +16,6 @@ export function formatRp(value) {
   return sign + 'Rp' + new Intl.NumberFormat('id-ID').format(Math.abs(n));
 }
 
-export function signedRp(value) {
-  const n = Math.round(Number(value) || 0);
-  return n > 0 ? `+${formatRp(n)}` : formatRp(n);
-}
-
 export function formatNumber(value) {
   return new Intl.NumberFormat('id-ID').format(Math.round(Number(value) || 0));
 }
