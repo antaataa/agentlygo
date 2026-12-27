@@ -1,4 +1,4 @@
-import { state, getProduct, getCustomer, saveCustomer, createSale } from '../store.js';
+import { state, getProduct, getCustomer, saveCustomer } from '../store.js';
 import * as logic from '../logic.js';
 import { escapeHtml, formatRp, parseDigits } from '../utils.js';
 import { icon, topbarMain, bottomNav, openSheet, toast } from '../ui.js';
@@ -14,6 +14,11 @@ function cleanDraft() {
   draft.items = draft.items.filter((it) => getProduct(it.productId));
   if (draft.paymentMode !== 'lunas' && draft.paymentMode !== 'bon') draft.paymentMode = 'lunas';
   if (draft.paymentMethod !== 'cash' && draft.paymentMethod !== 'transfer') draft.paymentMethod = 'cash';
+}
+
+export function getJualDraft() {
+  cleanDraft();
+  return draft;
 }
 
 function totals() {
@@ -59,27 +64,12 @@ export function render(root, ctx) {
       </section>
     </main>
 
-    <section class="checkout card" aria-label="Ringkasan dan pembayaran">
+    <section class="checkout card" aria-label="Ringkasan belanja">
       <div class="checkout__row">
         <div class="checkout__label"><span class="small-label">Grand Total</span><span class="checkout__qty" id="grand-qty">${init.totalQty} unit utuh</span></div>
         <p class="checkout__total" id="grand-total">${formatRp(init.total)}</p>
       </div>
-      <div class="payment">
-        <span class="field__label">Cara Bayar</span>
-        <div class="segmented" role="radiogroup" aria-label="Pilih cara bayar">
-          <button type="button" role="radio" data-pay="lunas" aria-checked="${draft.paymentMode === 'lunas'}" class="segment segment--lunas${draft.paymentMode === 'lunas' ? ' is-active' : ''}">${icon('check_circle')}<span>Lunas</span></button>
-          <button type="button" role="radio" data-pay="bon" aria-checked="${draft.paymentMode === 'bon'}" class="segment segment--bon${draft.paymentMode === 'bon' ? ' is-active' : ''}">${icon('schedule')}<span>Bon</span></button>
-        </div>
-        <p class="payment__hint" id="pay-hint">${draft.paymentMode === 'lunas' ? 'Pembayaran diterima penuh sekarang' : 'Dicatat sebagai Piutang (Bon) untuk ditagih nanti'}</p>
-      </div>
-      <div class="payment" id="method-wrap"${draft.paymentMode === 'bon' ? ' hidden' : ''}>
-        <span class="field__label">Metode Pembayaran</span>
-        <div class="segmented" role="radiogroup" aria-label="Pilih metode pembayaran">
-          <button type="button" role="radio" data-method="cash" aria-checked="${draft.paymentMethod === 'cash'}" class="segment${draft.paymentMethod === 'cash' ? ' is-active' : ''}">${icon('payments')}<span>Cash</span></button>
-          <button type="button" role="radio" data-method="transfer" aria-checked="${draft.paymentMethod === 'transfer'}" class="segment${draft.paymentMethod === 'transfer' ? ' is-active' : ''}">${icon('account_balance')}<span>Transfer</span></button>
-        </div>
-      </div>
-      <button type="button" class="btn btn--primary btn--block" id="save-sale">${icon('receipt_long')}<span>Simpan Penjualan</span></button>
+      <button type="button" class="btn btn--primary btn--block" id="to-checkout">${icon('payments')}<span>Lanjut ke Pembayaran</span></button>
     </section>
 
     ${bottomNav('jual')}
@@ -91,10 +81,7 @@ export function render(root, ctx) {
   const cartCountEl = root.querySelector('#cart-count');
   const grandQtyEl = root.querySelector('#grand-qty');
   const grandTotalEl = root.querySelector('#grand-total');
-  const payHintEl = root.querySelector('#pay-hint');
-  const methodWrapEl = root.querySelector('#method-wrap');
-  const saveBtn = root.querySelector('#save-sale');
-  let saving = false;
+  const nextBtn = root.querySelector('#to-checkout');
 
   function drawPicks() {
     const q = pickSearch.trim().toLowerCase();
@@ -407,35 +394,7 @@ export function render(root, ctx) {
     }
   });
 
-  root.querySelectorAll('[data-pay]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      draft.paymentMode = btn.dataset.pay;
-      root.querySelectorAll('[data-pay]').forEach((b) => {
-        const on = b.dataset.pay === draft.paymentMode;
-        b.classList.toggle('is-active', on);
-        b.setAttribute('aria-checked', String(on));
-      });
-      payHintEl.textContent =
-        draft.paymentMode === 'lunas'
-          ? 'Pembayaran diterima penuh sekarang'
-          : 'Dicatat sebagai Piutang (Bon) untuk ditagih nanti';
-      if (methodWrapEl) methodWrapEl.hidden = draft.paymentMode !== 'lunas';
-    });
-  });
-
-  root.querySelectorAll('[data-method]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      draft.paymentMethod = btn.dataset.method;
-      root.querySelectorAll('[data-method]').forEach((b) => {
-        const on = b.dataset.method === draft.paymentMethod;
-        b.classList.toggle('is-active', on);
-        b.setAttribute('aria-checked', String(on));
-      });
-    });
-  });
-
-  saveBtn.addEventListener('click', async () => {
-    if (saving) return;
+  nextBtn.addEventListener('click', () => {
     const currentCustomer = draft.customerId ? getCustomer(draft.customerId) : null;
     if (!currentCustomer) {
       toast('Pilih pelanggan terlebih dahulu.');
@@ -451,27 +410,7 @@ export function render(root, ctx) {
       toast(check.errors[0] || 'Data penjualan belum lengkap.');
       return;
     }
-    saving = true;
-    saveBtn.disabled = true;
-    try {
-      const sale = await createSale({
-        customerId: draft.customerId,
-        items: draft.items.map((it) => ({
-          productId: it.productId,
-          qty: Number(it.qty),
-          hargaJual: Number(it.hargaJual),
-        })),
-        status: draft.paymentMode,
-        metode: draft.paymentMode === 'lunas' ? draft.paymentMethod : '',
-        tanggal: new Date().toISOString(),
-      });
-      resetJualDraft();
-      ctx.navigate(`#/jual/sukses/${sale.id}`);
-    } catch (err) {
-      toast(err.message || 'Gagal menyimpan penjualan.');
-      saving = false;
-      saveBtn.disabled = false;
-    }
+    ctx.navigate('#/jual/bayar');
   });
 
   drawPicks();

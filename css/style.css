@@ -195,7 +195,7 @@ button {
 }
 
 .screen--jual {
-  padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 360px);
+  padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 180px);
 }
 
 .screen.success-screen {

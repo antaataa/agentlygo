@@ -1,4 +1,4 @@
-const CACHE_NAME = 'agentlygo-v3';
+const CACHE_NAME = 'agentlygo-v4';
 
 const PRECACHE = [
   './',
@@ -18,6 +18,7 @@ const PRECACHE = [
   './js/views/restok.js',
   './js/views/restok-sukses.js',
   './js/views/jual.js',
+  './js/views/jual-bayar.js',
   './js/views/sukses-jual.js',
   './js/views/pelanggan.js',
   './js/views/form-pelanggan.js',

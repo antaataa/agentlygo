@@ -7,6 +7,7 @@ import * as formProduk from './views/form-produk.js';
 import * as restok from './views/restok.js';
 import * as restokSukses from './views/restok-sukses.js';
 import * as jual from './views/jual.js';
+import * as jualBayar from './views/jual-bayar.js';
 import * as suksesJual from './views/sukses-jual.js';
 import * as pelanggan from './views/pelanggan.js';
 import * as formPelanggan from './views/form-pelanggan.js';
@@ -24,6 +25,7 @@ const ROUTES = [
   { re: /^\/restok$/, view: restok },
   { re: /^\/restok\/sukses\/([^/]+)$/, view: restokSukses, keys: ['id'] },
   { re: /^\/jual$/, view: jual },
+  { re: /^\/jual\/bayar$/, view: jualBayar },
   { re: /^\/jual\/sukses\/([^/]+)$/, view: suksesJual, keys: ['id'] },
   { re: /^\/pelanggan$/, view: pelanggan },
   { re: /^\/pelanggan\/baru$/, view: formPelanggan },
