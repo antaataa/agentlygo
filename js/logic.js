@@ -204,6 +204,124 @@ export function dailySeries(sales, now = new Date(), days = 7) {
   return result;
 }
 
+function cashTime(item) {
+  const t = new Date(item.tanggal || item.createdAt).getTime();
+  return Number.isNaN(t) ? null : t;
+}
+
+function methodBucket(metode) {
+  return metode === 'cash' || metode === 'transfer' ? metode : 'other';
+}
+
+export function buildCashMutations({ sales, payments, purchases } = {}) {
+  const list = [];
+  for (const sale of sales || []) {
+    if (!sale || sale.voided || sale.status !== 'lunas') continue;
+    const time = cashTime(sale);
+    if (time === null) continue;
+    list.push({
+      type: 'sale',
+      id: sale.id,
+      tanggal: sale.tanggal || sale.createdAt,
+      time,
+      arah: 'masuk',
+      jumlah: Math.round(Number(sale.total) || 0),
+      metode: sale.metode || '',
+      customerId: sale.customerId || '',
+    });
+  }
+  for (const payment of payments || []) {
+    if (!payment) continue;
+    const time = cashTime(payment);
+    if (time === null) continue;
+    list.push({
+      type: 'payment',
+      id: payment.id,
+      tanggal: payment.tanggal || payment.createdAt,
+      time,
+      arah: 'masuk',
+      jumlah: Math.round(Number(payment.jumlah) || 0),
+      metode: payment.metode || '',
+      customerId: payment.customerId || '',
+    });
+  }
+  for (const purchase of purchases || []) {
+    if (!purchase) continue;
+    const time = cashTime(purchase);
+    if (time === null) continue;
+    list.push({
+      type: 'purchase',
+      id: purchase.id,
+      tanggal: purchase.tanggal || purchase.createdAt,
+      time,
+      arah: 'keluar',
+      jumlah: Math.round(Number(purchase.total) || 0),
+      metode: purchase.metode || '',
+      supplier: purchase.supplier || '',
+      namaProduk: purchase.namaProduk || '',
+      qty: Number(purchase.qty) || 0,
+      satuan: purchase.satuan || '',
+    });
+  }
+  return list;
+}
+
+export function cashFlowInRange({ sales, payments, purchases } = {}, start, end) {
+  const s = start instanceof Date ? start.getTime() : new Date(start).getTime();
+  const e = end instanceof Date ? end.getTime() : new Date(end).getTime();
+  const mutations = buildCashMutations({ sales, payments, purchases })
+    .filter((m) => m.time >= s && m.time <= e)
+    .sort((a, b) => b.time - a.time || String(b.id).localeCompare(String(a.id)));
+  const byMethod = {
+    cash: { masuk: 0, keluar: 0, bersih: 0 },
+    transfer: { masuk: 0, keluar: 0, bersih: 0 },
+    other: { masuk: 0, keluar: 0, bersih: 0 },
+  };
+  let masuk = 0;
+  let keluar = 0;
+  let penjualanLunas = 0;
+  let bayarBon = 0;
+  let restok = 0;
+  for (const m of mutations) {
+    const bucket = byMethod[methodBucket(m.metode)];
+    if (m.arah === 'masuk') {
+      masuk += m.jumlah;
+      bucket.masuk += m.jumlah;
+      if (m.type === 'sale') penjualanLunas += m.jumlah;
+      else if (m.type === 'payment') bayarBon += m.jumlah;
+    } else {
+      keluar += m.jumlah;
+      bucket.keluar += m.jumlah;
+      if (m.type === 'purchase') restok += m.jumlah;
+    }
+  }
+  for (const key of Object.keys(byMethod)) {
+    byMethod[key].bersih = byMethod[key].masuk - byMethod[key].keluar;
+  }
+  return {
+    masuk,
+    keluar,
+    bersih: masuk - keluar,
+    penjualanLunas,
+    bayarBon,
+    restok,
+    byMethod,
+    mutations,
+  };
+}
+
+export function cashBalance({ sales, payments, purchases, openingBalance = 0 } = {}) {
+  const opening = Math.max(0, Math.round(Number(openingBalance) || 0));
+  let masuk = 0;
+  let keluar = 0;
+  for (const m of buildCashMutations({ sales, payments, purchases })) {
+    if (m.arah === 'masuk') masuk += m.jumlah;
+    else keluar += m.jumlah;
+  }
+  const bersih = masuk - keluar;
+  return { opening, masuk, keluar, bersih, saldo: opening + bersih };
+}
+
 export function saleDisplayStatus(sale) {
   if (!sale) return 'void';
   if (sale.voided) return 'void';

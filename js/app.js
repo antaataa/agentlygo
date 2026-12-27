@@ -14,6 +14,7 @@ import * as formPelanggan from './views/form-pelanggan.js';
 import * as detailPelanggan from './views/detail-pelanggan.js';
 import * as bayarBon from './views/bayar-bon.js';
 import * as laporan from './views/laporan.js';
+import * as arusKas from './views/arus-kas.js';
 import * as detailTransaksi from './views/detail-transaksi.js';
 import * as pengaturan from './views/pengaturan.js';
 
@@ -33,6 +34,7 @@ const ROUTES = [
   { re: /^\/pelanggan\/([^/]+)\/bayar-bon$/, view: bayarBon, keys: ['id'] },
   { re: /^\/pelanggan\/([^/]+)$/, view: detailPelanggan, keys: ['id'] },
   { re: /^\/laporan$/, view: laporan },
+  { re: /^\/laporan\/arus-kas$/, view: arusKas },
   { re: /^\/laporan\/transaksi\/([^/]+)$/, view: detailTransaksi, keys: ['id'] },
   { re: /^\/pengaturan$/, view: pengaturan },
 ];

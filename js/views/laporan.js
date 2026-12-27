@@ -1,6 +1,6 @@
 import { state, getCustomer } from '../store.js';
 import * as logic from '../logic.js';
-import { escapeHtml, formatRp, formatDateTime, shortRp, axisRp, niceMax } from '../utils.js';
+import { escapeHtml, formatRp, formatDateTime, shortRp, axisRp, niceMax, signedRp } from '../utils.js';
 import { icon, topbarMain, bottomNav, badge } from '../ui.js';
 
 let activePeriod = 'today';
@@ -29,6 +29,11 @@ export function render(root, ctx) {
   const periodSales = logic.salesInRange(state.sales, range.start, range.end);
   const summary = logic.summarizeSales(periodSales);
   const piutang = logic.totalOutstanding(state.sales);
+  const cash = logic.cashFlowInRange(
+    { sales: state.sales, payments: state.payments, purchases: state.purchases },
+    range.start,
+    range.end
+  );
 
   const series = logic.dailySeries(state.sales, now, 7);
   const maxVal = niceMax(Math.max(...series.map((d) => d.total), 0));
@@ -117,6 +122,28 @@ export function render(root, ctx) {
           <div class="stat-card__value stat-card__value--orange">${formatRp(piutang)}</div>
           <div class="stat-card__sub">Semua bon belum lunas</div>
         </article>
+      </section>
+
+      <section class="card cash-summary-card">
+        <div class="cash-summary-card__head">
+          <h2 class="section-title">Arus Kas</h2>
+          <a class="link-btn" href="#/laporan/arus-kas?period=${prevActivePeriod}">Lihat Arus Kas</a>
+        </div>
+        <p class="cash-summary-card__period">${PERIOD_TITLES[prevActivePeriod]}</p>
+        <div class="cash-mini-grid">
+          <div class="cash-mini">
+            <span class="cash-mini__label">Uang Masuk</span>
+            <strong class="cash-mini__value cash-mini__value--in">${formatRp(cash.masuk)}</strong>
+          </div>
+          <div class="cash-mini">
+            <span class="cash-mini__label">Uang Keluar</span>
+            <strong class="cash-mini__value cash-mini__value--out">${formatRp(cash.keluar)}</strong>
+          </div>
+        </div>
+        <div class="cash-net-row">
+          <span>Selisih (Arus Kas Bersih)</span>
+          <strong class="cash-net-row__value ${cash.bersih < 0 ? 'is-out' : 'is-in'}">${signedRp(cash.bersih)}</strong>
+        </div>
       </section>
 
       <section class="card chart-card">
