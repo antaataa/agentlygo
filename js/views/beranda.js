@@ -76,6 +76,7 @@ export function render(root, ctx) {
   const bonAktif = logic.activeBonCount(state.sales);
   const warungBelum = logic.customersWithDebt(state.sales);
   const todayBreakdown = logic.salesByMethod(todaySales);
+  const balances = logic.cashBalances({ sales: state.sales, payments: state.payments, purchases: state.purchases });
   const debtors = logic.debtorList(state.sales, state.customers);
   const lowStock = state.products
     .filter((p) => logic.stockStatus(p) !== 'aman')
@@ -149,6 +150,23 @@ export function render(root, ctx) {
           </span>
           ${bonAktif > 0 ? `<span class="chip-count">${bonAktif} BON</span>` : `<span class="chip-count chip-count--ok">LUNAS</span>`}
         </button>
+        <article class="card saldo-card" aria-label="Saldo uang saat ini">
+          <div class="saldo-card__head">
+            <span class="stat-card__label">Saldo Uang</span>
+            ${icon('account_balance_wallet', 'stat-card__icon stat-card__icon--primary')}
+          </div>
+          <div class="saldo-grid">
+            <div class="saldo-item saldo-item--cash">
+              <span class="saldo-item__label">${icon('payments')}<span>Cash</span></span>
+              <strong class="saldo-item__value${balances.cash < 0 ? ' is-negative' : ''}">${formatRp(balances.cash)}</strong>
+            </div>
+            <div class="saldo-item saldo-item--transfer">
+              <span class="saldo-item__label">${icon('account_balance')}<span>Transfer</span></span>
+              <strong class="saldo-item__value${balances.transfer < 0 ? ' is-negative' : ''}">${formatRp(balances.transfer)}</strong>
+            </div>
+          </div>
+          <p class="saldo-card__note">Penjualan Lunas + bayar bon − restok</p>
+        </article>
       </section>
 
       <section class="quick-actions">

@@ -3097,6 +3097,104 @@ dialog {
   font-size: 20px;
 }
 
+/* ============ Saldo ============ */
+.saldo-card {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+}
+
+.saldo-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: -4px;
+}
+
+.saldo-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.saldo-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--subtle);
+}
+
+.saldo-item__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.saldo-item__label .mi {
+  font-size: 16px;
+}
+
+.saldo-item--cash .saldo-item__label .mi {
+  color: var(--primary);
+}
+
+.saldo-item--transfer .saldo-item__label .mi {
+  color: var(--orange-ink);
+}
+
+.saldo-item__value {
+  font-family: var(--font-heading);
+  font-size: clamp(16px, 4.5vw, 20px);
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.2px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.saldo-item__value.is-negative {
+  color: var(--error);
+}
+
+.saldo-card__note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.saldo-hint {
+  margin: 0;
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: var(--subtle);
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.saldo-hint strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.saldo-hint strong.is-negative {
+  color: var(--error);
+}
+
+.kv-value--negative {
+  color: var(--error);
+}
+
 /* ============ Motion preferences ============ */
 @media (prefers-reduced-motion: reduce) {
   *,

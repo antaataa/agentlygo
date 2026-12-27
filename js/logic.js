@@ -218,6 +218,23 @@ export function salesByMethod(sales) {
   return result;
 }
 
+export function cashBalances({ sales, payments, purchases } = {}) {
+  const balances = { cash: 0, transfer: 0 };
+  for (const sale of sales || []) {
+    if (!sale || sale.voided || sale.status !== 'lunas') continue;
+    balances[normalizePayMethod(sale.metode)] += Math.round(Number(sale.total) || 0);
+  }
+  for (const payment of payments || []) {
+    if (!payment) continue;
+    balances[normalizePayMethod(payment.metode)] += Math.round(Number(payment.jumlah) || 0);
+  }
+  for (const purchase of purchases || []) {
+    if (!purchase) continue;
+    balances[normalizePayMethod(purchase.metode)] -= Math.round(Number(purchase.total) || 0);
+  }
+  return { cash: balances.cash, transfer: balances.transfer, total: balances.cash + balances.transfer };
+}
+
 export function debtorList(sales, customers = []) {
   const map = new Map();
   for (const sale of sales || []) {

@@ -1,4 +1,5 @@
 import { state, restock } from '../store.js';
+import { cashBalances, payMethodLabel } from '../logic.js';
 import { escapeHtml, formatRp, digitsToInt, parseDigits } from '../utils.js';
 import { icon, topbarSub, emptyState, toast } from '../ui.js';
 
@@ -23,6 +24,7 @@ export function render(root, ctx) {
   let productId = state.products.some((p) => p.id === preselectId) ? preselectId : state.products[0].id;
   const lastPurchase = state.purchases[0];
   const supplierDefault = lastPurchase ? lastPurchase.supplier : '';
+  const balances = cashBalances({ sales: state.sales, payments: state.payments, purchases: state.purchases });
 
   root.innerHTML = `<div class="screen screen--sub">
     ${topbarSub({ title: 'Restok dari Grosir', back: '#/produk' })}
@@ -61,6 +63,7 @@ export function render(root, ctx) {
             <button type="button" role="radio" data-method="transfer" aria-checked="false" class="segment">${icon('account_balance')}<span>Transfer</span></button>
           </div>
         </div>
+        <p class="saldo-hint" id="rs-saldo-hint"></p>
         <div class="total-box">
           <div class="total-box__left"><span class="total-box__label">Total Bayar</span><span class="total-box__formula" id="rs-formula"></span></div>
           <strong class="total-box__value" id="rs-total">${formatRp(0)}</strong>
@@ -78,7 +81,15 @@ export function render(root, ctx) {
   const errEl = root.querySelector('#rs-error');
   const formulaEl = root.querySelector('#rs-formula');
   const totalEl = root.querySelector('#rs-total');
+  const saldoHintEl = root.querySelector('#rs-saldo-hint');
   let payMethod = 'cash';
+
+  function updateSaldoHint() {
+    const current = balances[payMethod] ?? 0;
+    const total = digitsToInt(qtyEl.value) * digitsToInt(modalEl.value);
+    const after = current - total;
+    saldoHintEl.innerHTML = `Saldo ${payMethodLabel(payMethod)} saat ini ${formatRp(current)} • sisa setelah restok <strong class="${after < 0 ? 'is-negative' : ''}">${formatRp(after)}</strong>`;
+  }
 
   root.querySelectorAll('[data-method]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -88,6 +99,7 @@ export function render(root, ctx) {
         b.classList.toggle('is-active', on);
         b.setAttribute('aria-checked', String(on));
       });
+      updateSaldoHint();
     });
   });
 
@@ -110,6 +122,7 @@ export function render(root, ctx) {
     const modal = digitsToInt(modalEl.value);
     formulaEl.textContent = p ? `${qty} ${p.satuan} × ${formatRp(modal)}` : '';
     totalEl.textContent = formatRp(qty * modal);
+    updateSaldoHint();
   }
 
   productEl.addEventListener('change', () => {
