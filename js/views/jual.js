@@ -3,16 +3,17 @@ import * as logic from '../logic.js';
 import { escapeHtml, formatRp, parseDigits } from '../utils.js';
 import { icon, topbarMain, bottomNav, openSheet, toast } from '../ui.js';
 
-let draft = { customerId: null, items: [], paymentMode: 'lunas' };
+let draft = { customerId: null, items: [], paymentMode: 'lunas', paymentMethod: 'cash' };
 
 export function resetJualDraft() {
-  draft = { customerId: null, items: [], paymentMode: 'lunas' };
+  draft = { customerId: null, items: [], paymentMode: 'lunas', paymentMethod: 'cash' };
 }
 
 function cleanDraft() {
   if (draft.customerId && !getCustomer(draft.customerId)) draft.customerId = null;
   draft.items = draft.items.filter((it) => getProduct(it.productId));
   if (draft.paymentMode !== 'lunas' && draft.paymentMode !== 'bon') draft.paymentMode = 'lunas';
+  if (draft.paymentMethod !== 'cash' && draft.paymentMethod !== 'transfer') draft.paymentMethod = 'cash';
 }
 
 function totals() {
@@ -71,6 +72,13 @@ export function render(root, ctx) {
         </div>
         <p class="payment__hint" id="pay-hint">${draft.paymentMode === 'lunas' ? 'Pembayaran diterima penuh sekarang' : 'Dicatat sebagai Piutang (Bon) untuk ditagih nanti'}</p>
       </div>
+      <div class="payment" id="method-wrap"${draft.paymentMode === 'bon' ? ' hidden' : ''}>
+        <span class="field__label">Metode Pembayaran</span>
+        <div class="segmented" role="radiogroup" aria-label="Pilih metode pembayaran">
+          <button type="button" role="radio" data-method="cash" aria-checked="${draft.paymentMethod === 'cash'}" class="segment${draft.paymentMethod === 'cash' ? ' is-active' : ''}">${icon('payments')}<span>Cash</span></button>
+          <button type="button" role="radio" data-method="transfer" aria-checked="${draft.paymentMethod === 'transfer'}" class="segment${draft.paymentMethod === 'transfer' ? ' is-active' : ''}">${icon('account_balance')}<span>Transfer</span></button>
+        </div>
+      </div>
       <button type="button" class="btn btn--primary btn--block" id="save-sale">${icon('receipt_long')}<span>Simpan Penjualan</span></button>
     </section>
 
@@ -84,6 +92,7 @@ export function render(root, ctx) {
   const grandQtyEl = root.querySelector('#grand-qty');
   const grandTotalEl = root.querySelector('#grand-total');
   const payHintEl = root.querySelector('#pay-hint');
+  const methodWrapEl = root.querySelector('#method-wrap');
   const saveBtn = root.querySelector('#save-sale');
   let saving = false;
 
@@ -410,6 +419,18 @@ export function render(root, ctx) {
         draft.paymentMode === 'lunas'
           ? 'Pembayaran diterima penuh sekarang'
           : 'Dicatat sebagai Piutang (Bon) untuk ditagih nanti';
+      if (methodWrapEl) methodWrapEl.hidden = draft.paymentMode !== 'lunas';
+    });
+  });
+
+  root.querySelectorAll('[data-method]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      draft.paymentMethod = btn.dataset.method;
+      root.querySelectorAll('[data-method]').forEach((b) => {
+        const on = b.dataset.method === draft.paymentMethod;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-checked', String(on));
+      });
     });
   });
 
@@ -441,6 +462,7 @@ export function render(root, ctx) {
           hargaJual: Number(it.hargaJual),
         })),
         status: draft.paymentMode,
+        metode: draft.paymentMode === 'lunas' ? draft.paymentMethod : '',
         tanggal: new Date().toISOString(),
       });
       resetJualDraft();

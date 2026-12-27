@@ -1,6 +1,6 @@
 import { state, getSale, getCustomer } from '../store.js';
 import { escapeHtml, formatRp } from '../utils.js';
-import { saleDisplayStatus } from '../logic.js';
+import { saleDisplayStatus, payMethodLabel } from '../logic.js';
 import { icon, badge, emptyState } from '../ui.js';
 import { receiptPreviewHtml, shareReceiptToWhatsApp } from '../receipt.js';
 
@@ -19,6 +19,7 @@ export function render(root, ctx) {
   }
   const customer = getCustomer(sale.customerId) || null;
   const status = saleDisplayStatus(sale);
+  const methodLabel = payMethodLabel(sale.metode);
   const sisaHtml =
     status === 'bon'
       ? `<span class="success-status-note">Sisa: ${formatRp(sale.sisaTagihan)}</span>${badge(status)}`
@@ -35,6 +36,7 @@ export function render(root, ctx) {
       <div class="card success-summary">
         <div class="kv-row"><span class="kv-label">Pelanggan</span><span class="kv-value">${escapeHtml(customer ? customer.namaWarung : 'Pelanggan')}</span></div>
         <div class="kv-row"><span class="kv-label">Total</span><span class="kv-value kv-value--lg">${formatRp(sale.total)}</span></div>
+        ${methodLabel ? `<div class="kv-row"><span class="kv-label">Metode</span><span class="kv-value">${escapeHtml(methodLabel)}</span></div>` : ''}
         <div class="kv-row kv-row--divider"><span class="kv-label">Status</span><span class="kv-value success-status">${sisaHtml}</span></div>
       </div>
 

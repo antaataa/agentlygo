@@ -97,7 +97,7 @@ export function render(root, ctx) {
                   (p) => `<article class="pay-card">
                     <div class="pay-card__main">
                       <span class="pay-card__title">${escapeHtml(paymentLabel(p))}</span>
-                      <span class="pay-card__meta">${escapeHtml(formatDateTime(p.tanggal))}</span>
+                      <span class="pay-card__meta">${escapeHtml([formatDateTime(p.tanggal), logic.payMethodLabel(p.metode)].filter(Boolean).join(' • '))}</span>
                       ${p.catatan ? `<span class="pay-card__note">${escapeHtml(p.catatan)}</span>` : ''}
                     </div>
                     <span class="pay-card__amount">+ ${formatRp(p.jumlah)}</span>

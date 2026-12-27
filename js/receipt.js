@@ -1,11 +1,12 @@
 import { escapeHtml, formatDateTime, formatRp, normalizeWa } from './utils.js';
-import { saleDisplayStatus } from './logic.js';
+import { saleDisplayStatus, payMethodLabel } from './logic.js';
 
 function statusLabel(sale) {
   const status = saleDisplayStatus(sale);
   if (status === 'void') return 'VOID - Dibatalkan';
   if (status === 'bon') return `BON - Sisa: ${formatRp(sale.sisaTagihan)}`;
-  return 'Status: LUNAS';
+  const method = payMethodLabel(sale.metode);
+  return method ? `Status: LUNAS (${method})` : 'Status: LUNAS';
 }
 
 export function buildReceiptText(sale, customer, settings = {}) {
@@ -27,7 +28,10 @@ export function buildReceiptText(sale, customer, settings = {}) {
   const status = saleDisplayStatus(sale);
   if (status === 'void') lines.push('VOID - Transaksi dibatalkan');
   else if (status === 'bon') lines.push(`BON - Sisa: ${formatRp(sale.sisaTagihan)}`);
-  else lines.push('Status: LUNAS');
+  else {
+    const method = payMethodLabel(sale.metode);
+    lines.push(method ? `Status: LUNAS (${method})` : 'Status: LUNAS');
+  }
   lines.push('------------------------------');
   lines.push('Terima kasih sudah berbelanja!');
   return lines.join('\n');

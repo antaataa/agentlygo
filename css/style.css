@@ -195,7 +195,7 @@ button {
 }
 
 .screen--jual {
-  padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 270px);
+  padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 360px);
 }
 
 .screen.success-screen {
@@ -1917,6 +1917,11 @@ input[type='number']::-webkit-outer-spin-button {
 .segment--bon.is-active {
   background: var(--warning-container);
   color: var(--warning);
+}
+
+.segment[data-method].is-active {
+  background: var(--primary-container);
+  color: var(--primary);
 }
 
 .payment__hint {

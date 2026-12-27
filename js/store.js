@@ -6,9 +6,16 @@ import {
   customerDebt,
   canVoidSale,
   validateBackup,
+  PAY_METHODS,
 } from './logic.js';
 
 const DEFAULT_SETTINGS = { namaUsaha: '', lastBackupAt: '', schemaVersion: 1 };
+
+function resolvePayMethod(metode) {
+  if (metode === undefined || metode === null || metode === '') return 'cash';
+  if (!PAY_METHODS.includes(metode)) throw new Error('Metode pembayaran tidak valid.');
+  return metode;
+}
 
 export const state = {
   products: [],
@@ -113,7 +120,8 @@ export async function saveCustomer(data, id = null) {
   return customer;
 }
 
-export async function restock({ supplier, productId, qty, hargaModal, tanggal }) {
+export async function restock({ supplier, productId, qty, hargaModal, tanggal, metode }) {
+  const payMethod = resolvePayMethod(metode);
   const supplierName = String(supplier || '').trim();
   if (!supplierName) throw new Error('Supplier wajib diisi.');
   const q = Number(qty);
@@ -139,6 +147,7 @@ export async function restock({ supplier, productId, qty, hargaModal, tanggal })
       qty: q,
       hargaModal: modalInt,
       total: q * modalInt,
+      metode: payMethod,
       catatan: '',
     };
     await tx.products.put(updated);
@@ -148,10 +157,11 @@ export async function restock({ supplier, productId, qty, hargaModal, tanggal })
   return purchase;
 }
 
-export async function createSale({ customerId, items, status, tanggal }) {
+export async function createSale({ customerId, items, status, tanggal, metode }) {
   if (!customerId) throw new Error('Pelanggan belum dipilih.');
   if (!Array.isArray(items) || items.length === 0) throw new Error('Belum ada produk di daftar belanja.');
   if (status !== 'lunas' && status !== 'bon') throw new Error('Cara bayar tidak valid.');
+  const payMethod = status === 'lunas' ? resolvePayMethod(metode) : '';
   const seen = new Set();
   for (const it of items) {
     if (seen.has(it.productId)) throw new Error('Produk duplikat di daftar belanja.');
@@ -192,6 +202,7 @@ export async function createSale({ customerId, items, status, tanggal }) {
       total,
       laba: Math.round(laba),
       status,
+      metode: payMethod,
       sisaTagihan: status === 'bon' ? total : 0,
       voided: false,
       voidedAt: null,
@@ -231,7 +242,8 @@ export async function voidSale(saleId) {
   await loadAll();
 }
 
-export async function recordPayment({ customerId, jumlah, tanggal, catatan }) {
+export async function recordPayment({ customerId, jumlah, tanggal, catatan, metode }) {
+  const payMethod = resolvePayMethod(metode);
   const amount = Number(jumlah);
   if (!Number.isInteger(amount) || amount <= 0) throw new Error('Nominal bayar harus bilangan bulat lebih dari 0.');
   if (!getCustomer(customerId)) throw new Error('Pelanggan tidak ditemukan.');
@@ -259,6 +271,7 @@ export async function recordPayment({ customerId, jumlah, tanggal, catatan }) {
       customerId,
       jumlah: amount,
       alokasi: allocations,
+      metode: payMethod,
       jenis: debt - amount === 0 ? 'pelunasan' : 'sebagian',
       catatan: String(catatan || '').trim(),
       createdAt: now,

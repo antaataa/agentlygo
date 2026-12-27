@@ -68,6 +68,13 @@ export function render(root, ctx) {
         </div>
 
         <div class="field">
+          <span class="field__label">Metode Pembayaran</span>
+          <div class="segmented" role="radiogroup" aria-label="Pilih metode pembayaran">
+            <button type="button" role="radio" data-method="cash" aria-checked="true" class="segment is-active">${icon('payments')}<span>Cash</span></button>
+            <button type="button" role="radio" data-method="transfer" aria-checked="false" class="segment">${icon('account_balance')}<span>Transfer</span></button>
+          </div>
+        </div>
+        <div class="field">
           <label class="field__label" for="pay-date">Tanggal Bayar</label>
           <input id="pay-date" class="input" type="date" value="${todayInput}" max="${todayInput}">
         </div>
@@ -92,6 +99,18 @@ export function render(root, ctx) {
   const memoEl = root.querySelector('#pay-memo');
   const errEl = root.querySelector('#pay-error');
   const submitBtn = root.querySelector('#pay-submit');
+  let payMethod = 'cash';
+
+  root.querySelectorAll('[data-method]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      payMethod = btn.dataset.method;
+      root.querySelectorAll('[data-method]').forEach((b) => {
+        const on = b.dataset.method === payMethod;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-checked', String(on));
+      });
+    });
+  });
 
   function currentAmount() {
     return digitsToInt(amountEl.value);
@@ -164,6 +183,7 @@ export function render(root, ctx) {
         jumlah: amount,
         tanggal: dateInputToIso(dateVal),
         catatan: memoEl.value.trim(),
+        metode: payMethod,
       });
       toast(`Pembayaran ${formatRp(amount)} dicatat.`);
       ctx.navigate(`#/pelanggan/${customer.id}`);

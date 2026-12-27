@@ -30,6 +30,18 @@ export function saleProfit(items) {
   );
 }
 
+export const PAY_METHODS = ['cash', 'transfer'];
+
+export function normalizePayMethod(value) {
+  return value === 'transfer' ? 'transfer' : 'cash';
+}
+
+export function payMethodLabel(value) {
+  if (value === 'cash') return 'Cash';
+  if (value === 'transfer') return 'Transfer';
+  return '';
+}
+
 export function stockStatus(product) {
   if (!product) return 'aman';
   if ((Number(product.stok) || 0) <= 0) return 'habis';

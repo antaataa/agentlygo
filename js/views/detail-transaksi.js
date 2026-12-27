@@ -21,6 +21,7 @@ export function render(root, ctx) {
 
   const customer = getCustomer(sale.customerId) || null;
   const status = logic.saleDisplayStatus(sale);
+  const methodLabel = logic.payMethodLabel(sale.metode);
   const canVoid = logic.canVoidSale(sale, state.payments);
   const isBonWithPayment = sale.status === 'bon' && !sale.voided && !canVoid;
 
@@ -53,6 +54,7 @@ export function render(root, ctx) {
         <div class="detail-items">${itemsHtml || '<p class="muted-text">Tidak ada item.</p>'}</div>
         <div class="detail-totals">
           <div class="kv-row"><span class="kv-label">Total</span><span class="kv-value kv-value--lg">${formatRp(sale.total)}</span></div>
+          ${methodLabel ? `<div class="kv-row"><span class="kv-label">Metode Pembayaran</span><span class="kv-value">${escapeHtml(methodLabel)}</span></div>` : ''}
           <div class="kv-row"><span class="kv-label">Laba</span><span class="kv-value kv-value--success">${formatRp(sale.laba)}</span></div>
           ${status === 'bon' && sale.sisaTagihan > 0 ? `<div class="kv-row kv-row--divider"><span class="kv-label">Sisa Tagihan (Bon)</span><span class="kv-value kv-value--orange">${formatRp(sale.sisaTagihan)}</span></div>` : ''}
         </div>

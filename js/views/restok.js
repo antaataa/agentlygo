@@ -54,6 +54,13 @@ export function render(root, ctx) {
           <label class="field__label" for="rs-modal">Harga Modal per <span id="rs-unit-modal"></span> (Rp)</label>
           <div class="input-wrap"><span class="input-prefix">Rp</span><input id="rs-modal" class="input" type="text" inputmode="numeric" placeholder="0" autocomplete="off"></div>
         </div>
+        <div class="field">
+          <span class="field__label">Metode Pembayaran</span>
+          <div class="segmented" role="radiogroup" aria-label="Pilih metode pembayaran">
+            <button type="button" role="radio" data-method="cash" aria-checked="true" class="segment is-active">${icon('payments')}<span>Cash</span></button>
+            <button type="button" role="radio" data-method="transfer" aria-checked="false" class="segment">${icon('account_balance')}<span>Transfer</span></button>
+          </div>
+        </div>
         <div class="total-box">
           <div class="total-box__left"><span class="total-box__label">Total Bayar</span><span class="total-box__formula" id="rs-formula"></span></div>
           <strong class="total-box__value" id="rs-total">${formatRp(0)}</strong>
@@ -71,6 +78,18 @@ export function render(root, ctx) {
   const errEl = root.querySelector('#rs-error');
   const formulaEl = root.querySelector('#rs-formula');
   const totalEl = root.querySelector('#rs-total');
+  let payMethod = 'cash';
+
+  root.querySelectorAll('[data-method]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      payMethod = btn.dataset.method;
+      root.querySelectorAll('[data-method]').forEach((b) => {
+        const on = b.dataset.method === payMethod;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-checked', String(on));
+      });
+    });
+  });
 
   function getProduct() {
     return state.products.find((p) => p.id === productId) || state.products[0];
@@ -148,7 +167,7 @@ export function render(root, ctx) {
     }
     const modal = digitsToInt(modalEl.value);
     try {
-      const purchase = await restock({ supplier, productId: getProduct().id, qty, hargaModal: modal, tanggal: new Date().toISOString() });
+      const purchase = await restock({ supplier, productId: getProduct().id, qty, hargaModal: modal, tanggal: new Date().toISOString(), metode: payMethod });
       toast('Restok tersimpan.');
       ctx.navigate(`#/restok/sukses/${purchase.id}`);
     } catch (err) {
